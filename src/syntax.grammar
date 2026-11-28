@@ -1,30 +1,346 @@
-@top Program { expression* }
+// A Lezer grammar for Standard ML (SML '97), as written in Exercism's track.
+//
+// SML lets a program declare its own infix operators, which a grammar can't
+// follow. This one reads every symbolic name (`+`, `::`, `@`, `<>`, `++`) and
+// the words `div`, `mod`, `o` and `before` as infix, and gives them all the same
+// precedence. The tree is flatter than the compiler's, which doesn't matter for
+// highlighting and completion.
 
-@skip { LineComment | whitespace }
+@precedence {
+  app @left,
+  typeApp @left,
+  tupleType @left,
+  arrow @right,
+  infix @left,
+  typed @left,
+  andalso @left,
+  orelse @left,
+  as @right,
+  handle @left,
+  bar @left,
+  low @right
+}
+
+@top Program { topExpressions ((declaration | moduleDeclaration) | ";" topExpressions)* }
+
+// A file can run an expression at the top level, as in `use "utils.sml";`.
+// SML reads one only at the start of the file or after a semicolon, because
+// anywhere else it would carry on the declaration before it.
+topExpressions { (TopExpression ";")* }
+
+TopExpression { expression }
+
+// ── Declarations ──────────────────────────────────────────────────────────────
+
+declaration {
+  ValueDeclaration |
+  FunctionDeclaration |
+  TypeDeclaration |
+  DatatypeDeclaration |
+  AbstypeDeclaration |
+  ExceptionDeclaration |
+  LocalDeclaration |
+  OpenDeclaration |
+  FixityDeclaration
+}
+
+declarations { (declaration | ";")* }
+
+ValueDeclaration {
+  kw<"val"> typeVariables? kw<"rec">? ValueBinding (kw<"and"> kw<"rec">? ValueBinding)*
+}
+
+ValueBinding { pattern sym<"="> expression }
+
+FunctionDeclaration { kw<"fun"> typeVariables? functionBinding (kw<"and"> functionBinding)* }
+
+functionBinding { sym<"|">? FunctionClause (!bar sym<"|"> FunctionClause)* }
+
+FunctionClause { functionHead typeAnnotation? sym<"="> expression }
+
+// Most clauses name the function first. An infix function puts its name
+// between two patterns, as in `fun x |> f = f x`, and may put brackets
+// round them, as in `fun (x |> f) = f x`.
+functionHead {
+  kw<"op">? FunctionName atomicPattern+ |
+  atomicPattern InfixFunctionName atomicPattern |
+  TuplePattern atomicPattern*
+}
+
+FunctionName { Identifier | Operator }
+
+InfixFunctionName { Operator }
+
+typeAnnotation { sym<":"> type }
+
+TypeDeclaration { kw<"type"> typeBinding (kw<"and"> typeBinding)* }
+
+typeBinding { typeVariables? TypeDefinition sym<"="> type }
+
+DatatypeDeclaration {
+  kw<"datatype"> datatypeBinding (kw<"and"> datatypeBinding)* WithType? |
+  kw<"datatype"> TypeDefinition sym<"="> kw<"datatype"> TypeName
+}
+
+datatypeBinding {
+  typeVariables? TypeDefinition sym<"="> sym<"|">? Constructor (!bar sym<"|"> Constructor)*
+}
+
+WithType { kw<"withtype"> typeBinding (kw<"and"> typeBinding)* }
+
+Constructor { kw<"op">? ConstructorDefinition (kw<"of"> type)? }
+
+AbstypeDeclaration {
+  kw<"abstype"> datatypeBinding (kw<"and"> datatypeBinding)* WithType?
+  kw<"with"> declarations kw<"end">
+}
+
+ExceptionDeclaration { kw<"exception"> exceptionBinding (kw<"and"> exceptionBinding)* }
+
+exceptionBinding { kw<"op">? ExceptionDefinition (kw<"of"> type | sym<"="> longName)? }
+
+LocalDeclaration { kw<"local"> declarations kw<"in"> declarations kw<"end"> }
+
+OpenDeclaration { kw<"open"> longStructureName+ }
+
+FixityDeclaration {
+  (kw<"infix"> | kw<"infixr">) Number? FixityName+ |
+  kw<"nonfix"> FixityName+
+}
+
+FixityName { Identifier | Operator | sym<"="> | sym<"*"> }
+
+typeVariables { TypeVariable | "(" TypeVariable ("," TypeVariable)* ")" }
+
+// ── Modules ───────────────────────────────────────────────────────────────────
+
+moduleDeclaration { StructureDeclaration | SignatureDeclaration | FunctorDeclaration }
+
+StructureDeclaration { kw<"structure"> structureBinding (kw<"and"> structureBinding)* }
+
+structureBinding { StructureDefinition signatureConstraint? sym<"="> structureExpression }
+
+signatureConstraint { (sym<":"> | sym<":>">) signatureExpression }
+
+structureExpression {
+  Structure { kw<"struct"> structureItems kw<"end"> } |
+  longStructureName |
+  FunctorApplication { StructureName "(" (structureExpression | structureItems) ")" } |
+  LetStructure { kw<"let"> structureItems kw<"in"> structureExpression kw<"end"> } |
+  ConstrainedStructure { structureExpression signatureConstraint }
+}
+
+structureItems { (declaration | moduleDeclaration | ";")* }
+
+SignatureDeclaration {
+  kw<"signature"> SignatureDefinition sym<"="> signatureExpression
+  (kw<"and"> SignatureDefinition sym<"="> signatureExpression)*
+}
+
+signatureExpression {
+  Signature { kw<"sig"> specification* kw<"end"> } |
+  SignatureName { Identifier } |
+  WhereType {
+    signatureExpression kw<"where"> kw<"type"> typeVariables? TypeName sym<"="> type
+  }
+}
+
+FunctorDeclaration { kw<"functor"> functorBinding (kw<"and"> functorBinding)* }
+
+functorBinding {
+  FunctorDefinition "(" (StructureDefinition sym<":"> signatureExpression | specification*) ")"
+  signatureConstraint? sym<"="> structureExpression
+}
+
+specification {
+  ValueSpecification { kw<"val"> SpecName sym<":"> type (kw<"and"> SpecName sym<":"> type)* } |
+  TypeSpecification { (kw<"type"> | kw<"eqtype">) typeSpec (kw<"and"> typeSpec)* } |
+  DatatypeSpecification {
+    kw<"datatype"> datatypeBinding (kw<"and"> datatypeBinding)* |
+    kw<"datatype"> TypeDefinition sym<"="> kw<"datatype"> TypeName
+  } |
+  ExceptionSpecification {
+    kw<"exception"> ExceptionDefinition (kw<"of"> type)?
+    (kw<"and"> ExceptionDefinition (kw<"of"> type)?)*
+  } |
+  StructureSpecification {
+    kw<"structure"> StructureDefinition sym<":"> signatureExpression
+    (kw<"and"> StructureDefinition sym<":"> signatureExpression)*
+  } |
+  IncludeSpecification { kw<"include"> signatureExpression } |
+  SharingSpecification { kw<"sharing"> kw<"type">? longName (sym<"="> longName)+ } |
+  ";"
+}
+
+typeSpec { typeVariables? TypeDefinition (sym<"="> type)? }
+
+SpecName { kw<"op">? (Identifier | Operator) }
+
+// ── Patterns ──────────────────────────────────────────────────────────────────
+
+pattern {
+  atomicPattern |
+  ConstructorPattern |
+  InfixPattern { pattern !infix Operator pattern } |
+  TypedPattern { pattern !typed sym<":"> type } |
+  LayeredPattern { pattern !as kw<"as"> pattern }
+}
+
+ConstructorPattern { (ConstructorName | QualifiedConstructor) atomicPattern }
+
+ConstructorName { Identifier }
+
+QualifiedConstructor { (StructureName ".")+ ConstructorName }
+
+atomicPattern {
+  Wildcard |
+  PatternVariable |
+  QualifiedConstructor |
+  constant |
+  kw<"op"> PatternVariable { Identifier | Operator } |
+  TuplePattern |
+  ListPattern { "[" commaSep<pattern> "]" } |
+  RecordPattern { "{" commaSep<FieldPattern | "..."> "}" }
+}
+
+PatternVariable { Identifier }
+
+TuplePattern { "(" commaSep<pattern> ")" }
+
+FieldPattern {
+  FieldName sym<"="> pattern |
+  PatternVariable typeAnnotation? (kw<"as"> pattern)?
+}
+
+// ── Expressions ───────────────────────────────────────────────────────────────
 
 expression {
-  literal
+  atomicExpression |
+  Application |
+  BinaryExpression { expression !infix infixOperator expression } |
+  TypedExpression { expression !typed sym<":"> type } |
+  AndalsoExpression { expression !andalso kw<"andalso"> expression } |
+  OrelseExpression { expression !orelse kw<"orelse"> expression } |
+  HandleExpression { expression !handle kw<"handle"> match } |
+  RaiseExpression { kw<"raise"> !low expression } |
+  IfExpression { kw<"if"> expression kw<"then"> expression kw<"else"> !low expression } |
+  WhileExpression { kw<"while"> expression kw<"do"> !low expression } |
+  CaseExpression { kw<"case"> expression kw<"of"> !low match } |
+  FnExpression { kw<"fn"> !low match }
 }
 
-literal {
-  BooleanLiteral |
-  IntegerLiteral |  
-  FloatingPointLiteral
+infixOperator {
+  Operator | sym<"="> | sym<"*"> | kw<"div"> | kw<"mod"> | kw<"o"> | kw<"before">
 }
+
+match { sym<"|">? Rule (!bar sym<"|"> Rule)* }
+
+Rule { pattern sym<"=>"> !low expression }
+
+Application { Callee !app atomicExpression+ }
+
+Callee { atomicExpression }
+
+atomicExpression {
+  VariableName |
+  QualifiedName |
+  constant |
+  PrefixOperator |
+  kw<"op"> OperatorName { Identifier | Operator | sym<"="> | sym<"*"> | kw<"div"> | kw<"mod"> | kw<"o"> | kw<"before"> | QualifiedName } |
+  Selector { sym<"#"> FieldName } |
+  ParenthesizedExpression { "(" (expression (("," | ";") expression)*)? ")" } |
+  ListExpression { "[" commaSep<expression> "]" } |
+  VectorExpression { "#[" commaSep<expression> "]" } |
+  RecordExpression { "{" commaSep<Field> "}" } |
+  LetExpression { kw<"let"> declarations kw<"in"> expression (";" expression)* kw<"end"> }
+}
+
+VariableName { Identifier }
+
+PrefixOperator { sym<"!"> | sym<"~"> }
+
+QualifiedName { (StructureName ".")+ (VariableName | Operator) }
+
+Field { FieldName sym<"="> expression }
+
+FieldName { Identifier | Number }
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+
+type {
+  TypeVariable |
+  TypeName |
+  RecordType { "{" commaSep<FieldType> "}" } |
+  ParenthesizedType { "(" type ")" } |
+  TypeApplication { type !typeApp TypeName } |
+  TypeApplication { "(" type ("," type)+ ")" TypeName } |
+  TupleType { type !tupleType sym<"*"> type } |
+  FunctionType { type !arrow sym<"->"> type }
+}
+
+TypeName { (StructureName ".")* Identifier }
+
+FieldType { FieldName sym<":"> type }
+
+// ── Names ─────────────────────────────────────────────────────────────────────
+
+longName { (StructureName ".")* Identifier }
+
+longStructureName { StructureName ("." StructureName)* }
+
+StructureName { Identifier }
+
+TypeDefinition { Identifier }
+ConstructorDefinition { Identifier }
+ExceptionDefinition { Identifier }
+StructureDefinition { Identifier }
+SignatureDefinition { Identifier }
+FunctorDefinition { Identifier }
+
+constant { Number | String | Char | kw<"true"> | kw<"false"> }
+
+commaSep<content> { (content ("," content)*)? }
+
+kw<term> { @specialize[@name={term}]<Identifier, term> }
+
+sym<term> { @specialize[@name={term}]<Symbol, term> }
+
+Operator { Symbol }
+
+@skip { whitespace | BlockComment }
+
+@external tokens comments from "./tokens" { BlockComment }
 
 @tokens {
-  whitespace { @whitespace+ }  
-  digit { @digit }
+  whitespace { @whitespace+ }
 
-  IntegerLiteral { digit+ }
+  Identifier { $[a-zA-Z] $[a-zA-Z0-9_']* }
 
-  FloatingPointLiteral { digit+ "." digit+ }
+  TypeVariable { "'" $[a-zA-Z0-9_']* }
 
-  BooleanLiteral { "true" | "false" }
+  Wildcard { "_" }
 
-  @precedence { FloatingPointLiteral, IntegerLiteral }
+  Symbol { $[!%&$#+\-/:<=>?@\\~`^|*]+ }
 
-  LineComment { "//" ![\n]* }
+  digits { $[0-9]+ }
+
+  Number {
+    "~"? digits ("." digits)? ($[eE] "~"? digits)? |
+    "~"? "0x" $[0-9a-fA-F]+ |
+    "0w" digits |
+    "0wx" $[0-9a-fA-F]+
+  }
+
+  stringContent { ![\\"\n] | "\\" (@whitespace+ "\\" | _) }
+
+  String { '"' stringContent* '"' }
+
+  Char { '#"' stringContent* '"' }
+
+  "(" ")" "[" "]" "{" "}" "," ";" "." "..." "#["
+
+  @precedence { Number, Symbol }
+  @precedence { Char, "#[", Symbol }
 }
 
 @detectDelim
