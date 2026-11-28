@@ -1,0 +1,88 @@
+# Application and infix operators
+
+val s = f x y + g (a, b) :: rest @ [1, 2]
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",BinaryExpression(BinaryExpression(BinaryExpression(Application(Callee(VariableName),VariableName,VariableName),Operator,Application(Callee(VariableName),ParenthesizedExpression("(",VariableName,",",VariableName,")"))),Operator,VariableName),Operator,ListExpression("[",Number,",",Number,"]")))))
+
+# Qualified names and op
+
+val total = List.foldl (op +) 0 xs
+val x = Int.toString (String.size s)
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",Application(Callee(QualifiedName(StructureName,".",VariableName)),ParenthesizedExpression("(",op,OperatorName(Operator),")"),Number,VariableName))),ValueDeclaration(val,ValueBinding(PatternVariable,"=",Application(Callee(QualifiedName(StructureName,".",VariableName)),ParenthesizedExpression("(",Application(Callee(QualifiedName(StructureName,".",VariableName)),VariableName),")")))))
+
+# Conditionals and logic
+
+val r = if a andalso not b orelse c then 1 else ~1
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",IfExpression(if,OrelseExpression(AndalsoExpression(VariableName,andalso,Application(Callee(VariableName),VariableName)),orelse,VariableName),then,Number,else,Number))))
+
+# Case and fn
+
+val v = case xs of [] => NONE | x :: _ => SOME (fn y => x + y)
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",CaseExpression(case,VariableName,of,Rule(ListPattern("[","]"),"=>",VariableName),"|",Rule(InfixPattern(PatternVariable,Operator,Wildcard),"=>",Application(Callee(VariableName),ParenthesizedExpression("(",FnExpression(fn,Rule(PatternVariable,"=>",BinaryExpression(VariableName,Operator,VariableName))),")")))))))
+
+# Nested case takes the following rules
+
+val v = case a of 1 => case b of 2 => 3 | _ => 4
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",CaseExpression(case,VariableName,of,Rule(Number,"=>",CaseExpression(case,VariableName,of,Rule(Number,"=>",Number),"|",Rule(Wildcard,"=>",Number)))))))
+
+# Let, sequences and references
+
+val v = let
+  val r = ref 0
+in
+  r := !r + 1;
+  !r
+end
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",LetExpression(let,ValueDeclaration(val,ValueBinding(PatternVariable,"=",Application(Callee(VariableName),Number))),in,BinaryExpression(BinaryExpression(VariableName,Operator,Application(Callee(PrefixOperator("!")),VariableName)),Operator,Number),";",Application(Callee(PrefixOperator("!")),VariableName),end))))
+
+# Records, selectors and tuples
+
+val p = {name = "x", age = 3}
+val n = #name p
+val t = (1, "two", #"3", 4.5e~1)
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",RecordExpression("{",Field(FieldName,"=",String),",",Field(FieldName,"=",Number),"}"))),ValueDeclaration(val,ValueBinding(PatternVariable,"=",Application(Callee(Selector("#",FieldName)),VariableName))),ValueDeclaration(val,ValueBinding(PatternVariable,"=",ParenthesizedExpression("(",Number,",",String,",",Char,",",Number,")"))))
+
+# Raise and handle
+
+val v = (Int.fromString s) handle Overflow => NONE | Fail msg => raise Fail msg
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",HandleExpression(ParenthesizedExpression("(",Application(Callee(QualifiedName(StructureName,".",VariableName)),VariableName),")"),handle,Rule(PatternVariable,"=>",VariableName),"|",Rule(ConstructorPattern(ConstructorName,PatternVariable),"=>",RaiseExpression(raise,Application(Callee(VariableName),VariableName)))))))
+
+# While loops
+
+val _ = while !i < 10 do i := !i + 1
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(Wildcard,"=",WhileExpression(while,BinaryExpression(Application(Callee(PrefixOperator("!")),VariableName),Operator,Number),do,BinaryExpression(BinaryExpression(VariableName,Operator,Application(Callee(PrefixOperator("!")),VariableName)),Operator,Number)))))
+
+# Type annotations
+
+fun f (x : int list) : string list = map Int.toString x
+val g : int -> int * int = fn x => (x, x)
+
+==>
+
+Program(FunctionDeclaration(fun,FunctionClause(FunctionName,TuplePattern("(",TypedPattern(PatternVariable,":",TypeApplication(TypeName,TypeName)),")"),":",TypeApplication(TypeName,TypeName),"=",Application(Callee(VariableName),QualifiedName(StructureName,".",VariableName),VariableName))),ValueDeclaration(val,ValueBinding(TypedPattern(PatternVariable,":",FunctionType(TypeName,"->",TupleType(TypeName,"*",TypeName))),"=",FnExpression(fn,Rule(PatternVariable,"=>",ParenthesizedExpression("(",VariableName,",",VariableName,")"))))))

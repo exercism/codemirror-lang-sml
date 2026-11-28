@@ -11,22 +11,22 @@
             import { EditorView, basicSetup } from "codemirror";
             import { sml } from "./src/index.ts";
 
-            const doc = `
-      # Booleans
+            const doc = `(* Score a hand of dice. *)
+datatype category = Ones | Twos | Yacht
 
-      true
-      false
-
-      # Integers
-
-      5
-      1000
-
-      # Floating-point numbers
-
-      3.2
-      1.134123
-      `
+local
+  fun count n = List.length o List.filter (fn d => d = n)
+in
+  fun score (dice : int list, category) : int =
+    case category of
+        Ones => count 1 dice
+      | Twos => 2 * count 2 dice
+      | Yacht =>
+          let val first = hd dice
+          in if List.all (fn d => d = first) dice then 50 else 0
+          end
+end
+`
 
             new EditorView({
               doc: doc,

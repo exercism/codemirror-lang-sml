@@ -1,0 +1,81 @@
+# Values and functions
+
+val answer = 42
+fun double x = x * 2
+
+==>
+
+Program(ValueDeclaration(val,ValueBinding(PatternVariable,"=",Number)),FunctionDeclaration(fun,FunctionClause(FunctionName,PatternVariable,"=",BinaryExpression(VariableName,"*",Number))))
+
+# Clauses with patterns and a return type
+
+fun len [] = 0
+  | len (_ :: rest) : int = 1 + len rest
+
+==>
+
+Program(FunctionDeclaration(fun,FunctionClause(FunctionName,ListPattern("[","]"),"=",Number),"|",FunctionClause(FunctionName,TuplePattern("(",InfixPattern(Wildcard,Operator,PatternVariable),")"),":",TypeName,"=",BinaryExpression(Number,Operator,Application(Callee(VariableName),VariableName)))))
+
+# Recursive values and mutual recursion
+
+val rec loop = fn 0 => 0 | n => loop (n - 1)
+fun even 0 = true | even n = odd (n - 1)
+and odd 0 = false | odd n = even (n - 1)
+
+==>
+
+Program(ValueDeclaration(val,rec,ValueBinding(PatternVariable,"=",FnExpression(fn,Rule(Number,"=>",Number),"|",Rule(PatternVariable,"=>",Application(Callee(VariableName),ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,Number),")")))))),FunctionDeclaration(fun,FunctionClause(FunctionName,Number,"=",true),"|",FunctionClause(FunctionName,PatternVariable,"=",Application(Callee(VariableName),ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,Number),")"))),and,FunctionClause(FunctionName,Number,"=",false),"|",FunctionClause(FunctionName,PatternVariable,"=",Application(Callee(VariableName),ParenthesizedExpression("(",BinaryExpression(VariableName,Operator,Number),")")))))
+
+# An infix function
+
+infixr |>
+fun x |> f = f x
+fun (a ++ b) = a + b
+fun op ** (a, b) = a * b
+
+==>
+
+Program(FixityDeclaration(infixr,FixityName(Operator)),FunctionDeclaration(fun,FunctionClause(PatternVariable,InfixFunctionName(Operator),PatternVariable,"=",Application(Callee(VariableName),VariableName))),FunctionDeclaration(fun,FunctionClause(TuplePattern("(",InfixPattern(PatternVariable,Operator,PatternVariable),")"),"=",BinaryExpression(VariableName,Operator,VariableName))),FunctionDeclaration(fun,FunctionClause(op,FunctionName(Operator),TuplePattern("(",PatternVariable,",",PatternVariable,")"),"=",BinaryExpression(VariableName,"*",VariableName))))
+
+# Datatypes
+
+datatype 'a tree = Leaf | Node of 'a tree * 'a * 'a tree
+datatype color =
+    Red
+  | Green
+
+==>
+
+Program(DatatypeDeclaration(datatype,TypeVariable,TypeDefinition,"=",Constructor(ConstructorDefinition),"|",Constructor(ConstructorDefinition,of,TupleType(TupleType(TypeApplication(TypeVariable,TypeName),"*",TypeVariable),"*",TypeApplication(TypeVariable,TypeName)))),DatatypeDeclaration(datatype,TypeDefinition,"=",Constructor(ConstructorDefinition),"|",Constructor(ConstructorDefinition)))
+
+# Types and exceptions
+
+type point = {x : real, y : real}
+type ('k, 'v) pair = 'k * 'v
+exception NotFound
+exception Invalid of string
+
+==>
+
+Program(TypeDeclaration(type,TypeDefinition,"=",RecordType("{",FieldType(FieldName,":",TypeName),",",FieldType(FieldName,":",TypeName),"}")),TypeDeclaration(type,"(",TypeVariable,",",TypeVariable,")",TypeDefinition,"=",TupleType(TypeVariable,"*",TypeVariable)),ExceptionDeclaration(exception,ExceptionDefinition),ExceptionDeclaration(exception,ExceptionDefinition,of,TypeName))
+
+# Local declarations
+
+local
+  fun helper x = x + 1
+in
+  fun visible y = helper y
+end
+
+==>
+
+Program(LocalDeclaration(local,FunctionDeclaration(fun,FunctionClause(FunctionName,PatternVariable,"=",BinaryExpression(VariableName,Operator,Number))),in,FunctionDeclaration(fun,FunctionClause(FunctionName,PatternVariable,"=",Application(Callee(VariableName),VariableName))),end))
+
+# Top-level expressions after a semicolon
+
+use "utils.sml";
+open List Int;
+
+==>
+
+Program(TopExpression(Application(Callee(VariableName),String)),";",OpenDeclaration(open,StructureName,StructureName),";")

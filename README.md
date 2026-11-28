@@ -2,8 +2,8 @@
 
 ![NPM Version](https://img.shields.io/npm/v/@exercism/codemirror-lang-sml)
 
-This repo contains the grammar for the Standard ML language.
-The repo comes with a tiny grammar that shows some basic grammar that you can tweak for your purposes.
+This package gives CodeMirror 6 a Lezer grammar for Standard ML (SML '97), with highlighting, indentation, folding and autocomplete.
+Exercism's in-browser editor uses it for the Standard ML track.
 
 ⚠️ To ensure that the package can be integrated on the Exercism website, don't change the packages' versions:
 
@@ -19,58 +19,57 @@ The repo comes with a tiny grammar that shows some basic grammar that you can tw
 - Yarn: `yarn add @exercism/codemirror-lang-sml`
 - Bun: `bun add @exercism/codemirror-lang-sml`
 
-## Prerequisites
+## Usage
 
-- [Bun](https://bun.sh/)
+```js
+import { EditorView, basicSetup } from "codemirror";
+import { sml } from "@exercism/codemirror-lang-sml";
 
-## Resources
-
-- [CodeMirror](https://codemirror.net/docs/)
-- [Lezer](https://lezer.codemirror.net/docs/guide/)
-  - [Writing a Grammar](https://lezer.codemirror.net/docs/guide/#writing-a-grammar)
-  - [Examples](https://lezer.codemirror.net/examples/)
-  - [Existing grammar files](https://github.com/search?q=org%3Alezer-parser+path%3A%2F.grammar%24%2F&type=code)
-
-## Structure
-
-The repo's source files are defined in [TypeScript](https://www.typescriptlang.org/).
-
-The repo is structured as follows:
-
-```text
-.
-├── src
-│   ├── index.ts (the main plugin)
-│   ├── syntax.grammar (the Lezer grammar)
-│   └── syntax.grammar.d.ts (the grammar typings)
-├── test
-│   ├── cases (test cases)
-│   │   └ *.txt (test case)
-│   └── grammar.test.ts (test file)
-├── index.html (dev server file)
-├── rollup.config.js (bundling config)
-├── tsconfig.json (typescript confif)
-└── vite.config.js (vite dev server config)
+new EditorView({ extensions: [basicSetup, sml()], parent: document.body });
 ```
 
-## Setup
+## What the grammar reads
 
-Run `bun install` to install all dependencies.
+The grammar reads the core language and the module language: values, functions with several clauses, datatypes, exceptions, `local`, `let`, `case`, `fn`, `handle`, records, structures, signatures and functors.
+Comments nest, as they do in SML.
+
+SML lets a program declare its own infix operators, and a grammar can't follow those declarations.
+So the grammar reads every symbolic name (`+`, `::`, `@`, `|>`) and the words `div`, `mod`, `o` and `before` as infix operators, all with the same precedence.
+If a program declares a word such as `add` as infix, the grammar will read `a add b` as a function call.
+
+## Completion
+
+The completion offers:
+
+- the keywords, and snippets for `fun`, `val`, `let`, `case`, `if`, `fn`, `datatype`, `structure`, `signature` and `local`.
+- the names that every program can use without a structure, such as `print`, `map`, `SOME` and `Fail`.
+- the members of a Basis Library structure after its name and a dot, as in `List.` or `String.`, and the members of a structure declared in the file.
+- the names declared in the file where they are in scope: functions, values, parameters, the variables bound by patterns, datatypes, constructors, exceptions and structures. After `open List`, the members of `List` are offered without the prefix.
+
+It offers nothing inside strings and comments.
 
 ## Developing
 
-To help with development, run `bun run dev`.
-This will start a [Vite](https://vite.dev/) dev server (usually at http://localhost:5173/) that renders the `index.html` file.
-The `#editor` element gets populated with some sample source code of your choosing and then it will get transformed by the grammar defined in `src/syntax.grammar`.
-Any changes to the grammar will auto-refresh the dev server's rendered contents.
+Run `bun install` to install the dependencies.
+Then run `bun run dev` to start a [Vite](https://vite.dev/) server (usually at http://localhost:5173/), which shows `index.html` with a sample program in the editor.
+
+The source files are:
+
+```text
+src
+├── index.ts (the language, highlighting, indentation and folding)
+├── syntax.grammar (the Lezer grammar)
+├── tokens.ts (the tokenizer for nested comments)
+├── complete.ts (the completion sources)
+└── basis.ts (the Basis Library names)
+```
 
 ## Testing
 
-The `test/cases` directory contains the tests files.
-Run `bun test` to run these tests.
-
-Note: test (case) files should be relatively small and focus on a single aspect of a grammar.
+Run `bun run test`.
+It builds the package and then runs the tests in `test/`.
+The grammar tests in `test/cases` use the built parser, because the grammar needs the tokenizer in `src/tokens.ts`.
 
 ## Publishing
 
-Run `bun publish` to publish the plugin to NPM.
+Run `bun publish` to publish the package to npm.

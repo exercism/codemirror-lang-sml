@@ -1,0 +1,28 @@
+# Constructor, list and cons patterns
+
+fun f (SOME x) = x
+  | f NONE = 0
+fun g [a, b] = a + b
+  | g (a :: b :: _) = a
+
+==>
+
+Program(FunctionDeclaration(fun,FunctionClause(FunctionName,TuplePattern("(",ConstructorPattern(ConstructorName,PatternVariable),")"),"=",VariableName),"|",FunctionClause(FunctionName,PatternVariable,"=",Number)),FunctionDeclaration(fun,FunctionClause(FunctionName,ListPattern("[",PatternVariable,",",PatternVariable,"]"),"=",BinaryExpression(VariableName,Operator,VariableName)),"|",FunctionClause(FunctionName,TuplePattern("(",InfixPattern(InfixPattern(PatternVariable,Operator,PatternVariable),Operator,Wildcard),")"),"=",VariableName)))
+
+# Record patterns and layered patterns
+
+fun area {width, height = h, ...} = width * h
+fun dup (all as x :: _) = x :: all
+
+==>
+
+Program(FunctionDeclaration(fun,FunctionClause(FunctionName,RecordPattern("{",FieldPattern(PatternVariable),",",FieldPattern(FieldName,"=",PatternVariable),",","...","}"),"=",BinaryExpression(VariableName,"*",VariableName))),FunctionDeclaration(fun,FunctionClause(FunctionName,TuplePattern("(",LayeredPattern(PatternVariable,as,InfixPattern(PatternVariable,Operator,Wildcard)),")"),"=",BinaryExpression(VariableName,Operator,VariableName))))
+
+# Qualified constructors and literals
+
+fun h (Option.SOME 1) = "one"
+  | h _ = #"z"
+
+==>
+
+Program(FunctionDeclaration(fun,FunctionClause(FunctionName,TuplePattern("(",ConstructorPattern(QualifiedConstructor(StructureName,".",ConstructorName),Number),")"),"=",String),"|",FunctionClause(FunctionName,Wildcard,"=",Char)))

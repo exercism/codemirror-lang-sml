@@ -67,7 +67,7 @@ functionHead {
   TuplePattern atomicPattern*
 }
 
-FunctionName { Identifier | Operator }
+FunctionName { identifier | Operator }
 
 InfixFunctionName { Operator }
 
@@ -108,7 +108,7 @@ FixityDeclaration {
   kw<"nonfix"> FixityName+
 }
 
-FixityName { Identifier | Operator | sym<"="> | sym<"*"> }
+FixityName { identifier | Operator | sym<"="> | sym<"*"> }
 
 typeVariables { TypeVariable | "(" TypeVariable ("," TypeVariable)* ")" }
 
@@ -139,7 +139,7 @@ SignatureDeclaration {
 
 signatureExpression {
   Signature { kw<"sig"> specification* kw<"end"> } |
-  SignatureName { Identifier } |
+  SignatureName { identifier } |
   WhereType {
     signatureExpression kw<"where"> kw<"type"> typeVariables? TypeName sym<"="> type
   }
@@ -174,7 +174,7 @@ specification {
 
 typeSpec { typeVariables? TypeDefinition (sym<"="> type)? }
 
-SpecName { kw<"op">? (Identifier | Operator) }
+SpecName { kw<"op">? (identifier | Operator) }
 
 // ── Patterns ──────────────────────────────────────────────────────────────────
 
@@ -188,7 +188,7 @@ pattern {
 
 ConstructorPattern { (ConstructorName | QualifiedConstructor) atomicPattern }
 
-ConstructorName { Identifier }
+ConstructorName { identifier }
 
 QualifiedConstructor { (StructureName ".")+ ConstructorName }
 
@@ -197,13 +197,13 @@ atomicPattern {
   PatternVariable |
   QualifiedConstructor |
   constant |
-  kw<"op"> PatternVariable { Identifier | Operator } |
+  kw<"op"> PatternVariable { identifier | Operator } |
   TuplePattern |
   ListPattern { "[" commaSep<pattern> "]" } |
   RecordPattern { "{" commaSep<FieldPattern | "..."> "}" }
 }
 
-PatternVariable { Identifier }
+PatternVariable { identifier }
 
 TuplePattern { "(" commaSep<pattern> ")" }
 
@@ -246,7 +246,7 @@ atomicExpression {
   QualifiedName |
   constant |
   PrefixOperator |
-  kw<"op"> OperatorName { Identifier | Operator | sym<"="> | sym<"*"> | kw<"div"> | kw<"mod"> | kw<"o"> | kw<"before"> | QualifiedName } |
+  kw<"op"> OperatorName { identifier | Operator | sym<"="> | sym<"*"> | kw<"div"> | kw<"mod"> | kw<"o"> | kw<"before"> | QualifiedName } |
   Selector { sym<"#"> FieldName } |
   ParenthesizedExpression { "(" (expression (("," | ";") expression)*)? ")" } |
   ListExpression { "[" commaSep<expression> "]" } |
@@ -255,7 +255,7 @@ atomicExpression {
   LetExpression { kw<"let"> declarations kw<"in"> expression (";" expression)* kw<"end"> }
 }
 
-VariableName { Identifier }
+VariableName { identifier }
 
 PrefixOperator { sym<"!"> | sym<"~"> }
 
@@ -263,7 +263,7 @@ QualifiedName { (StructureName ".")+ (VariableName | Operator) }
 
 Field { FieldName sym<"="> expression }
 
-FieldName { Identifier | Number }
+FieldName { identifier | Number }
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -278,34 +278,34 @@ type {
   FunctionType { type !arrow sym<"->"> type }
 }
 
-TypeName { (StructureName ".")* Identifier }
+TypeName { (StructureName ".")* identifier }
 
 FieldType { FieldName sym<":"> type }
 
 // ── Names ─────────────────────────────────────────────────────────────────────
 
-longName { (StructureName ".")* Identifier }
+longName { (StructureName ".")* identifier }
 
 longStructureName { StructureName ("." StructureName)* }
 
-StructureName { Identifier }
+StructureName { identifier }
 
-TypeDefinition { Identifier }
-ConstructorDefinition { Identifier }
-ExceptionDefinition { Identifier }
-StructureDefinition { Identifier }
-SignatureDefinition { Identifier }
-FunctorDefinition { Identifier }
+TypeDefinition { identifier }
+ConstructorDefinition { identifier }
+ExceptionDefinition { identifier }
+StructureDefinition { identifier }
+SignatureDefinition { identifier }
+FunctorDefinition { identifier }
 
 constant { Number | String | Char | kw<"true"> | kw<"false"> }
 
 commaSep<content> { (content ("," content)*)? }
 
-kw<term> { @specialize[@name={term}]<Identifier, term> }
+kw<term> { @specialize[@name={term}]<identifier, term> }
 
-sym<term> { @specialize[@name={term}]<Symbol, term> }
+sym<term> { @specialize[@name={term}]<symbol, term> }
 
-Operator { Symbol }
+Operator { symbol }
 
 @skip { whitespace | BlockComment }
 
@@ -314,13 +314,13 @@ Operator { Symbol }
 @tokens {
   whitespace { @whitespace+ }
 
-  Identifier { $[a-zA-Z] $[a-zA-Z0-9_']* }
+  identifier { $[a-zA-Z] $[a-zA-Z0-9_']* }
 
   TypeVariable { "'" $[a-zA-Z0-9_']* }
 
   Wildcard { "_" }
 
-  Symbol { $[!%&$#+\-/:<=>?@\\~`^|*]+ }
+  symbol { $[!%&$#+\-/:<=>?@\\~`^|*]+ }
 
   digits { $[0-9]+ }
 
@@ -339,8 +339,8 @@ Operator { Symbol }
 
   "(" ")" "[" "]" "{" "}" "," ";" "." "..." "#["
 
-  @precedence { Number, Symbol }
-  @precedence { Char, "#[", Symbol }
+  @precedence { Number, symbol }
+  @precedence { Char, "#[", symbol }
 }
 
 @detectDelim

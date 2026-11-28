@@ -1,0 +1,44 @@
+# A structure with an opaque signature
+
+structure Stack :> STACK = struct
+  type 'a t = 'a list
+  val empty = []
+end
+
+==>
+
+Program(StructureDeclaration(structure,StructureDefinition,":>",SignatureName,"=",Structure(struct,TypeDeclaration(type,TypeVariable,TypeDefinition,"=",TypeApplication(TypeVariable,TypeName)),ValueDeclaration(val,ValueBinding(PatternVariable,"=",ListExpression("[","]"))),end)))
+
+# Signatures
+
+signature STACK = sig
+  type 'a t
+  eqtype key
+  val empty : 'a t
+  val push : 'a * 'a t -> 'a t
+  exception Empty
+end
+
+==>
+
+Program(SignatureDeclaration(signature,SignatureDefinition,"=",Signature(sig,TypeSpecification(type,TypeVariable,TypeDefinition),TypeSpecification(eqtype,TypeDefinition),ValueSpecification(val,SpecName,":",TypeApplication(TypeVariable,TypeName)),ValueSpecification(val,SpecName,":",FunctionType(TupleType(TypeVariable,"*",TypeApplication(TypeVariable,TypeName)),"->",TypeApplication(TypeVariable,TypeName))),ExceptionSpecification(exception,ExceptionDefinition),end)))
+
+# Functors and where type
+
+functor MakeSet (Key : ORD) : SET where type elem = Key.t = struct
+  type elem = Key.t
+end
+structure IntSet = MakeSet (IntOrd)
+
+==>
+
+Program(FunctorDeclaration(functor,FunctorDefinition,"(",StructureDefinition,":",SignatureName,")",":",WhereType(SignatureName,where,type,TypeName,"=",TypeName(StructureName,".")),"=",Structure(struct,TypeDeclaration(type,TypeDefinition,"=",TypeName(StructureName,".")),end)),StructureDeclaration(structure,StructureDefinition,"=",FunctorApplication(StructureName,"(",StructureName,")")))
+
+# Comments nest
+
+(* outer (* inner *) still outer *)
+val x = 1 (* trailing *)
+
+==>
+
+Program(BlockComment,ValueDeclaration(val,ValueBinding(PatternVariable,"=",Number)),BlockComment)
