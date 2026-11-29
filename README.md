@@ -46,7 +46,7 @@ The completion offers:
 - the members of a Basis Library structure after its name and a dot, as in `List.` or `String.`, and the members of a structure declared in the file.
 - the names declared in the file where they are in scope: functions, values, parameters, the variables bound by patterns, datatypes, constructors, exceptions and structures. After `open List`, the members of `List` are offered without the prefix.
 
-It offers nothing inside strings and comments.
+Completion switches off inside strings and comments.
 
 ## Developing
 
