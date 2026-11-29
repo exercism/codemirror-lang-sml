@@ -64,6 +64,11 @@ src
 └── basis.ts (the Basis Library names)
 ```
 
+## Building
+
+Run `bun run prepare` to build the package into `dist`.
+`bun install` also runs it.
+
 ## Testing
 
 Run `bun run test`.
@@ -72,4 +77,6 @@ The grammar tests in `test/cases` use the built parser, because the grammar need
 
 ## Publishing
 
-Run `bun publish` to publish the package to npm.
+To publish a new version, set `version` in `package.json` and commit it.
+Then push a tag of the same version with a `v` in front, such as `v1.0.1`.
+The publish workflow builds and tests the package, then publishes it to npm.
