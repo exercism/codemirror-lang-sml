@@ -11,6 +11,7 @@ import { syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
 import { SyntaxNode } from "@lezer/common";
 import { StructureMembers, structures, topLevel } from "./basis";
+import { onlyAtCursor } from "./typed-word";
 
 /// Snippets for the constructs people write most often in Standard ML.
 export const snippets: readonly Completion[] = [
@@ -240,7 +241,7 @@ export const localCompletionSource: CompletionSource = (context): CompletionResu
   const seen = new Set<string>();
   const options: Completion[] = [];
   const add: Add = (label, type) => {
-    if (seen.has(label) || label == word?.text) return;
+    if (seen.has(label) || label == word?.text || onlyAtCursor(context, label)) return;
     if (type == "variable" && constructors.has(label)) return;
     seen.add(label);
     options.push({ label, type });

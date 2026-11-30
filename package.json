@@ -1,6 +1,6 @@
 {
   "name": "@exercism/codemirror-lang-sml",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Standard ML language support for CodeMirror",
   "repository": {
     "type": "git",
